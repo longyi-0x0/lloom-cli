@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 const { readFileSync, realpathSync } = require("node:fs");
+const { createRequire } = require("node:module");
 const { dirname, resolve } = require("node:path");
 const { readFile } = require("node:fs/promises");
 const { parseArgs } = require("node:util");
-const { projectSizeResolver, readDesignProject } = require("../design-project.cjs");
+const { projectSizeResolver, readDesignProject } = require("@lonyi/lloom-project");
 const { check, outline, proposePatch, readDocument, revision } = require("@lonyi/lloom-core");
 const { planScene } = require("@lonyi/lloom-scene");
 const { renderDrawingSvg, renderPlan } = require("@lonyi/lloom-renderer-svg");
@@ -67,16 +68,18 @@ async function run(args) {
   }
   const id = realpathSync(file);
   const source = await readFile(id, "utf8");
-  const { findProjectConfig } = await import("../design-project-file.mjs");
+  const { findProjectConfig } = await import("@lonyi/lloom-project/node");
   const config = findProjectConfig(id);
   const platforms = config ? readDesignProject(readFileSync(config, "utf8")).platforms : undefined;
   const documentOptions = {
     id,
     resolveRegionSize: projectSizeResolver(platforms),
     resolveImport(specifier, importer) {
-      if (!/^\.\.?\//.test(specifier) || !isDocumentFile(specifier))
-        throw new Error("导入需要 .lloom 相对路径 " + specifier);
-      const id = realpathSync(resolve(dirname(importer), specifier));
+      if (!isDocumentFile(specifier) || (!/^\.\.?\//.test(specifier) && !/^(?:@[^/]+\/)?[\w-][\w.-]*\//.test(specifier)))
+        throw new Error("导入需要 .lloom 相对路径或 npm 包公开路径 " + specifier);
+      const target = /^\.\.?\//.test(specifier) ? resolve(dirname(importer), specifier) : createRequire(importer).resolve(specifier);
+      const id = realpathSync(target);
+      if (!isDocumentFile(id)) throw new Error("导入必须指向 .lloom 文件 " + specifier);
       return { id, source: readFileSync(id, "utf8") };
     },
   };

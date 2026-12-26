@@ -8,7 +8,7 @@ lloom 命令行工具，用于在终端检查、大纲查看、SVG 渲染及生�
 lloom <check|outline|render|propose> <file> [--target path] [--state id] [--width n] [--height n] [--viewport visible|design] [--operations file]
 ```
 
-从源码仓库运行时可使用 `node apps/cli/cli.cjs ...`。CLI 接受 `.lloom` 文件，并从磁盘自动解析指向 `.lloom` 文件的相对路径具名导入。
+从源码仓库执行 `pnpm install --frozen-lockfile` 和 `pnpm run build`，然后使用 `node dist/cli.cjs ...`。CLI 接受 `.lloom` 文件，并从磁盘自动解析指向 `.lloom` 文件的相对路径具名导入。
 
 CLI 从输入文件所在目录向上查找最近的 `lloom.design.json`。当 Region 省略宽高时，CLI 根据 `@page` 和 `@viewport` 取得工程视窗尺寸。
 
@@ -32,21 +32,21 @@ CLI 从输入文件所在目录向上查找最近的 `lloom.design.json`。当 R
 ## 示例
 
 ```sh
-node apps/cli/cli.cjs check examples/02-buttons.lloom
-node apps/cli/cli.cjs check examples/design-project/trails.lloom
-node apps/cli/cli.cjs outline examples/02-buttons.lloom
-node apps/cli/cli.cjs render examples/02-buttons.lloom > buttons.svg
-node apps/cli/cli.cjs render examples/05-selector.lloom --state Expanded > open.svg
-node apps/cli/cli.cjs render examples/06-trip.lloom --viewport design > cropped.svg
-node apps/cli/cli.cjs check examples/07-responsive.lloom --width 400
-node apps/cli/cli.cjs render examples/07-responsive.lloom --width 920 > wide.svg
-node apps/cli/cli.cjs render examples/08-schedule.lloom --height 620 > tall.svg
+node dist/cli.cjs check examples/02-buttons.lloom
+node dist/cli.cjs check examples/design-project/trails.lloom
+node dist/cli.cjs outline examples/02-buttons.lloom
+node dist/cli.cjs render examples/02-buttons.lloom > buttons.svg
+node dist/cli.cjs render examples/05-selector.lloom --state Expanded > open.svg
+node dist/cli.cjs render examples/06-trip.lloom --viewport design > cropped.svg
+node dist/cli.cjs check examples/07-responsive.lloom --width 400
+node dist/cli.cjs render examples/07-responsive.lloom --width 920 > wide.svg
+node dist/cli.cjs render examples/08-schedule.lloom --height 620 > tall.svg
 ```
 
 生成补丁提案时，把 `outline` 返回的 `revision` 用作操作文件的 `baseRevision`。例如操作 `{"op":"update","target":"Demo.Actions.submit","dx":4}` 会把提交按钮向右移动 4 个坐标单位：
 
 ```sh
-node apps/cli/cli.cjs propose examples/02-buttons.lloom --operations edit.json
+node dist/cli.cjs propose examples/02-buttons.lloom --operations edit.json
 ```
 
 ## 输出绘制协议
@@ -78,4 +78,4 @@ lloom check-drawing example.drawing.json
 
 用 `--props '{"label":"保存"}'` 覆盖设计参数，用 `--width`、`--height` 指定外框尺寸。需要机器读取报告时使用 `--json`。
 
-原有 `preview dev`、`preview export`、`preview run`、`preview pack` 以及用 `--target` 或 `--evidence` 选定实现的验收命令仍可使用。安装、参数及 React、Vue、Swift 示例见[逐组件验收](../../docs/gallery/preview.md)。
+原有 `preview dev`、`preview export`、`preview run`、`preview pack` 以及用 `--target` 或 `--evidence` 选定实现的验收命令仍可使用。安装、参数及 React、Vue、Swift 示例见[逐组件验收](https://github.com/longyi-0x0/lloom-preview/blob/main/docs/gallery/preview.md)。

@@ -1,20 +1,20 @@
 {
   "name": "@lonyi/lloom-cli",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "lloom command-line interface",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/longyi-0x0/lloom.git",
-    "directory": "apps/cli"
+    "url": "https://github.com/longyi-0x0/lloom-cli.git"
   },
   "dependencies": {
-    "@lonyi/lloom-core": "workspace:*",
-    "@lonyi/lloom-renderer-svg": "workspace:*",
-    "@lonyi/lloom-drawing": "workspace:*",
-    "@lonyi/lloom-scene": "workspace:*",
-    "@lonyi/lloom-preview-runner": "workspace:*"
+    "@lonyi/lloom-core": "0.13.1",
+    "@lonyi/lloom-renderer-svg": "0.6.6",
+    "@lonyi/lloom-drawing": "1.0.3",
+    "@lonyi/lloom-scene": "0.3.1",
+    "@lonyi/lloom-preview-runner": "0.3.1",
+    "@lonyi/lloom-project": "0.1.1"
   },
   "devDependencies": {
     "esbuild": "0.25.12"
@@ -28,9 +28,10 @@
   ],
   "scripts": {
     "build": "esbuild cli.cjs --bundle --platform=node --packages=external --outfile=dist/cli.cjs",
-    "prepack": "pnpm run build && node -e \"require('node:fs').copyFileSync('../../LICENSE', 'LICENSE')\""
+    "prepack": "pnpm run build"
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "packageManager": "pnpm@10.34.10"
 }
