@@ -8,7 +8,7 @@ lloom 命令行工具，用于在终端检查、大纲查看、SVG 渲染及生�
 lloom <check|outline|render|propose> <file> [--target path] [--state id] [--width n] [--height n] [--viewport visible|design] [--operations file]
 ```
 
-从源码仓库执行 `pnpm install --frozen-lockfile` 和 `pnpm run build`，然后使用 `node dist/cli.cjs ...`。CLI 接受 `.lloom` 文件，并从磁盘自动解析指向 `.lloom` 文件的相对路径具名导入。
+从源码仓库执行 `pnpm install --frozen-lockfile` 和 `pnpm run build`，然后使用 `node dist/cli.cjs …`。CLI 解析 `.lloom` 文件中的相对路径导入，以及 npm 包公开的 `.lloom` 路径。
 
 CLI 从输入文件所在目录向上查找最近的 `lloom.design.json`。当 Region 省略宽高时，CLI 根据 `@page` 和 `@viewport` 取得工程视窗尺寸。
 
@@ -30,6 +30,8 @@ CLI 从输入文件所在目录向上查找最近的 `lloom.design.json`。当 R
 - `--operations <file>`：仅用于 `propose`，指定包含 `baseRevision` 与 `operations` 数组的 JSON 文件。
 
 ## 示例
+
+示例文件来自 [lloom-lang](https://github.com/longyi-0x0/lloom-lang/tree/main/examples)。按它们在本机的路径替换命令中的 `examples/`。
 
 ```sh
 node dist/cli.cjs check examples/02-buttons.lloom
