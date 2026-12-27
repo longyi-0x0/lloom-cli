@@ -69,11 +69,20 @@ async function run(args) {
   const id = realpathSync(file);
   const source = await readFile(id, "utf8");
   const { findProjectConfig } = await import("@lonyi/lloom-project/node");
-  const config = findProjectConfig(id);
-  const platforms = config ? readDesignProject(readFileSync(config, "utf8")).platforms : undefined;
+  const projectPlatforms = new Map();
+  function platformsFor(path) {
+    const config = findProjectConfig(path);
+    if (!config) return;
+    if (!projectPlatforms.has(config))
+      projectPlatforms.set(config, readDesignProject(readFileSync(config, "utf8")).platforms);
+    return projectPlatforms.get(config);
+  }
+  const platforms = platformsFor(id);
   const documentOptions = {
     id,
-    resolveRegionSize: projectSizeResolver(platforms),
+    resolveRegionSize(region, moduleId) {
+      return projectSizeResolver(platformsFor(moduleId ?? id))(region);
+    },
     resolveImport(specifier, importer) {
       if (!isDocumentFile(specifier) || (!/^\.\.?\//.test(specifier) && !/^(?:@[^/]+\/)?[\w-][\w.-]*\//.test(specifier)))
         throw new Error("导入需要 .lloom 相对路径或 npm 包公开路径 " + specifier);
