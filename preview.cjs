@@ -185,7 +185,9 @@ async function runPreview(args) {
     return serve(await start(options), values.open);
   }
   const report = await executePackage(options);
-  if ((action === "check" || action === "build") && !report.passed) process.exitCode = 1;
+  // A gallery can be delivered for review even when the implementation fails acceptance.
+  if (action === "check" && !report.passed) process.exitCode = 1;
+  if (action === "build" && !report.gallery) throw new Error("No gallery was generated.");
   if (action === "render" && (options.allStates ? !report.passed : !report.image)) process.exitCode = 1;
   if (action === "compare" && !report.image) process.exitCode = 1;
   if (binary) {

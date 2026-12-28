@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 const { readFileSync, realpathSync } = require("node:fs");
-const { createRequire } = require("node:module");
-const { dirname, resolve } = require("node:path");
 const { readFile } = require("node:fs/promises");
 const { parseArgs } = require("node:util");
-const { projectSizeResolver, readDesignProject } = require("@lonyi/lloom-project");
 const { check, outline, proposePatch, readDocument, revision } = require("@lonyi/lloom-core");
 const { planScene } = require("@lonyi/lloom-scene");
 const { renderDrawingSvg, renderPlan } = require("@lonyi/lloom-renderer-svg");
@@ -57,8 +54,9 @@ async function run(args) {
   }
   if ((values.format !== undefined || values.font !== undefined) && command !== "render") throw new Error(usage);
   if (!isDocumentFile(file)) throw new Error("设计文件后缀必须为 .lloom：" + file);
-  if (command !== "render" && (values.state !== undefined || values.viewport !== undefined))
-    throw new Error("--state 和 --viewport 仅用于 render");
+  if (command !== "render" && values.viewport !== undefined) throw new Error("--viewport 仅用于 render");
+  if (command !== "render" && command !== "check" && values.state !== undefined)
+    throw new Error("--state 仅用于 render 或 check");
   const size = {};
   for (const key of ["width", "height"]) {
     if (values[key] === undefined) continue;
@@ -68,41 +66,24 @@ async function run(args) {
   }
   const id = realpathSync(file);
   const source = await readFile(id, "utf8");
-  const { findProjectConfig } = await import("@lonyi/lloom-project/node");
-  const projectPlatforms = new Map();
-  function platformsFor(path) {
-    const config = findProjectConfig(path);
-    if (!config) return;
-    if (!projectPlatforms.has(config))
-      projectPlatforms.set(config, readDesignProject(readFileSync(config, "utf8")).platforms);
-    return projectPlatforms.get(config);
-  }
-  const platforms = platformsFor(id);
-  const documentOptions = {
-    id,
-    resolveRegionSize(region, moduleId) {
-      return projectSizeResolver(platformsFor(moduleId ?? id))(region);
-    },
-    resolveImport(specifier, importer) {
-      if (!isDocumentFile(specifier) || (!/^\.\.?\//.test(specifier) && !/^(?:@[^/]+\/)?[\w-][\w.-]*\//.test(specifier)))
-        throw new Error("导入需要 .lloom 相对路径或 npm 包公开路径 " + specifier);
-      const target = /^\.\.?\//.test(specifier) ? resolve(dirname(importer), specifier) : createRequire(importer).resolve(specifier);
-      const id = realpathSync(target);
-      if (!isDocumentFile(id)) throw new Error("导入必须指向 .lloom 文件 " + specifier);
-      return { id, source: readFileSync(id, "utf8") };
-    },
-  };
+  const { projectDocumentOptions } = await import("@lonyi/lloom-project/node");
+  const context = projectDocumentOptions(id, file => readFileSync(file, "utf8"));
+  const documentOptions = context.options;
+  const document = readDocument(source, undefined, documentOptions);
+  const rootRevision = await revision(source);
+  const snapshot = context.revision(rootRevision);
   if (command === "propose") {
     if (!values.operations || values.target) throw new Error("propose requires --operations <file>");
     const input = JSON.parse(await readFile(values.operations, "utf8"));
-    return JSON.stringify(await proposePatch({ ...input, source }, undefined, documentOptions), null, 2);
+    if (input.baseRevision !== snapshot) throw new Error("文件或依赖已变化，请重新读取并生成提案");
+    const proposal = await proposePatch({ ...input, source, baseRevision: rootRevision }, undefined, documentOptions);
+    return JSON.stringify({ ...proposal, baseRevision: snapshot }, null, 2);
   }
   if (values.operations) throw new Error("--operations is only available for propose");
-  const document = readDocument(source, undefined, documentOptions);
   const target = values.target;
   if (command === "render") {
     const options = { ...size, target, state: values.state, viewport: values.viewport };
-    if (values.format === "drawing" || values.format === "svg") {
+    if (values.format === "drawing" || (values.format === "svg" && values.font)) {
       const { scene, box } = planScene(document, options);
       const drawing = compileDrawing(scene, box);
       if (values.font) drawing.font = (await readFile(values.font)).toString("base64");
@@ -111,8 +92,8 @@ async function run(args) {
     if (values.font || (values.format && values.format !== "svg")) throw new Error(usage);
     return renderPlan(document, options).markup;
   }
-  const rows = command === "check" ? check(document, target, size) : outline(document, { target });
-  return JSON.stringify({ revision: await revision(source), rows }, null, 2);
+  const rows = command === "check" ? check(document, target, { ...size, state: values.state }) : outline(document, { target });
+  return JSON.stringify({ revision: snapshot, rows }, null, 2);
 }
 
 run(process.argv.slice(2)).then(output => {

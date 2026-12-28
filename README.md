@@ -24,7 +24,7 @@ CLI 从输入文件所在目录向上查找最近的 `lloom.design.json`。当 R
 ### 常用选项
 
 - `--target <path>`：限定检查、大纲或渲染的目标路径（如 `Demo.Actions.submit`），不可与 `propose` 同时使用。
-- `--state <id>`：仅用于 `render`，指定要渲染的 Region 状态 ID。
+- `--state <id>`：用于 `check` 和 `render`，指定要检查或渲染的 Region 状态 ID。
 - `--width <n>` 和 `--height <n>` 可用于 `check` 和 `render`，以指定的正数作为目标所在 Region 的画布宽高，重新计算响应式坐标。未指定的轴使用声明尺寸。指定尺寸时，`check` 检查该 Region 及其内部实例，省略目标则从入口开始。超出 `minSize` 或 `maxSize` 的实例会收到警告。
 - `--viewport <visible|design>`：仅用于 `render`。`visible`（默认）按可见内容范围取景；`design` 按设计稿画布尺寸裁剪。
 - `--operations <file>`：仅用于 `propose`，指定包含 `baseRevision` 与 `operations` 数组的 JSON 文件。
@@ -45,7 +45,7 @@ node dist/cli.cjs render examples/07-responsive.lloom --width 920 > wide.svg
 node dist/cli.cjs render examples/08-schedule.lloom --height 620 > tall.svg
 ```
 
-生成补丁提案时，把 `outline` 返回的 `revision` 用作操作文件的 `baseRevision`。例如操作 `{"op":"update","target":"Demo.Actions.submit","dx":4}` 会把提交按钮向右移动 4 个坐标单位：
+版本包含源码及本次读取的导入文件和工程配置。依赖变化后请重新检查。生成补丁提案时，把 `outline` 返回的 `revision` 用作操作文件的 `baseRevision`。例如操作 `{"op":"update","target":"Demo.Actions.submit","dx":4}` 会把提交按钮向右移动 4 个坐标单位：
 
 ```sh
 node dist/cli.cjs propose examples/02-buttons.lloom --operations edit.json
@@ -58,7 +58,7 @@ lloom render example.lloom --format drawing > example.drawing.json
 lloom check-drawing example.drawing.json
 ```
 
-`--format drawing` 支持 `--target`、`--state`、`--width`、`--height` 和 `--viewport`。`--font path/to/font.ttf` 可嵌入文字所需的字体。显式指定 `--format svg` 会用同一份绘制指令输出 SVG。省略格式时走既有 SVG 导出入口。
+`--format drawing` 支持 `--target`、`--state`、`--width`、`--height` 和 `--viewport`。`--font path/to/font.ttf` 可嵌入文字所需的字体。默认导出与 `--format svg` 使用相同的 SVG 渲染入口，支持内嵌 SVG。指定 `--format svg --font` 时改用绘制协议，该路径不支持内嵌 SVG。
 
 参见 [Drawing Protocol v1](../../spec/drawing/v1/README.md)。
 
@@ -75,7 +75,7 @@ lloom check-drawing example.drawing.json
 | `lloom preview compare './controls.lloom#Button' --output comparison.png` | 并排对照 PNG。指定目录可保存对照产物与验收报告 |
 | `lloom preview check --json` | 严格验收 JSON。缺失、失败或待复核时返回非零退出码 |
 | `lloom preview live './controls.lloom#Button' --open` | 启动 Runner 提供的实时组件预览 |
-| `lloom preview build --single-file --output gallery.html` | 可离线打开的静态快照画廊 |
+| `lloom preview build --single-file --output gallery.html` | 生成离线画廊。退出码表示画廊是否生成成功，报告中的 `passed` 保留验收结果 |
 | `lloom design pack --root ./design` | 生成可随设计包分发的 `lloom.catalog.json`，可用 `--output` 指定位置 |
 
 用 `--props '{"label":"保存"}'` 覆盖设计参数，用 `--width`、`--height` 指定外框尺寸。需要机器读取报告时使用 `--json`。
